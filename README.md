@@ -10,11 +10,8 @@ A full-stack e-commerce web application built for **SugarBliss** (Bhimavaram, An
 - **Automated Testing:** Pytest suite verifying authentication, product APIs, order isolation, stock deduction, and admin access control.
 
 ## Local Setup
-```bash
-python -m venv .venv
-# Windows PowerShell:
-.\.venv\Scripts\Activate.ps1
 
-pip install -r requirements.txt
-python database/seed.py
-python run.py
+1. **Create and activate a virtual environment:**
+   ```powershell
+   python -m venv .venv
+   .\.venv\Scripts\Activate.ps1
