@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Page Not Found – SugarBliss</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("sb_theme")||"royal"}catch(e){document.documentElement.dataset.theme="royal"}</script>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <main style="min-height:80vh;display:grid;place-items:center;text-align:center;padding:24px">
+    <div>
+      <p style="font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--saffron)">404 Error</p>
+      <h1 style="font:700 clamp(2.2rem,5vw,3.4rem) 'Playfair Display',serif;color:var(--wine);margin:8px 0 12px">Sweet not found</h1>
+      <p style="color:var(--muted);max-width:440px;margin:0 auto 24px">The page you are looking for might have moved or doesn't exist.</p>
+      <a href="{{ url_for('index') }}" class="btn wine">Back to SugarBliss</a>
+    </div>
+  </main>
+</body>
+</html>

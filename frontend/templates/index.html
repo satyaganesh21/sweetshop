@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SugarBliss – Sweets, Chocolates &amp; Bakes in Bhimavaram</title>
+<meta name="description" content="Order traditional Andhra sweets, premium chocolates and fresh bakes from SugarBliss, Bhimavaram. Cash on delivery.">
+<meta name="keywords" content="SugarBliss, sweet shop Bhimavaram, kaju katli, traditional sweets Andhra Pradesh, chocolate hampers, bakery">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("sb_theme")||"royal"}catch(e){document.documentElement.dataset.theme="royal"}</script>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<div class="splash" aria-hidden="true"><b>SugarBliss</b></div>
+<div class="prog" id="prog"></div>
+<div class="ticker" aria-hidden="true"><div class="track"><span>Freshly made every morning</span><span>❖</span><span>Pure ghee, no preservatives</span><span>❖</span><span>Free delivery above ₹999</span><span>❖</span><span>Cash on delivery</span><span>❖</span><span>Freshly made every morning</span><span>❖</span><span>Pure ghee, no preservatives</span><span>❖</span><span>Free delivery above ₹999</span><span>❖</span><span>Cash on delivery</span><span>❖</span></div></div>
+<header id="top">
+  <nav class="nav" aria-label="Main">
+    <a href="#top" class="logo">Sugar<span>Bliss</span></a>
+    <label class="search"><i class="fas fa-search" aria-hidden="true"></i><span class="sr">Search sweets</span>
+      <input id="q" type="search" placeholder="Search sweets, chocolates, bakes…" autocomplete="off"></label>
+    <div class="acts">
+      <div class="themes"><button class="tbtn" id="tbtn" aria-label="Change colour theme" aria-expanded="false"><i class="fas fa-palette"></i></button>
+        <div class="tmenu" id="tmenu" role="group" aria-label="Colour theme">
+          <button class="sw" data-theme="royal" style="--a:#6B0F2A;--b:#C9A227" aria-label="Royal maroon and gold" title="Royal"></button>
+          <button class="sw" data-theme="saffron" style="--a:#7A0026;--b:#FF7300" aria-label="Saffron" title="Saffron"></button>
+          <button class="sw" data-theme="emerald" style="--a:#0E4D3A;--b:#D4AF37" aria-label="Emerald and gold" title="Emerald"></button>
+        </div></div>
+      <button class="cart-btn" id="open-auth" aria-label="Account" title="Sign in / Account"><i class="fas fa-user"></i></button>
+      <button class="cart-btn" id="open-orders" aria-label="My orders" title="My orders"><i class="fas fa-receipt"></i></button>
+      <button class="cart-btn" id="open-cart" aria-label="Open cart"><i class="fas fa-shopping-bag"></i><span class="badge" id="count">0</span></button></div>
+  </nav>
+</header>
+
+<section class="hero" aria-label="Welcome">
+  <div class="slide" style="background-image:url('https://images.unsplash.com/photo-1587314168485-3236d6710814?auto=format&fit=crop&w=1400&q=70')"></div>
+  <div class="slide" style="background-image:url('https://images.unsplash.com/photo-1534080564583-6be75777b70a?auto=format&fit=crop&w=1400&q=70')"></div>
+  <div class="slide" style="background-image:url('https://images.unsplash.com/photo-1505576399279-565b52d4ac71?auto=format&fit=crop&w=1400&q=70')"></div>
+  <div class="sparks" id="sparks" aria-hidden="true"></div>
+  <div class="hero-in">
+    <h1>Heritage sweets, made fresh in Bhimavaram</h1>
+    <p>Traditional Andhra mithai, premium chocolates and custom gift hampers, delivered to your door.</p>
+    <a href="#shop" class="btn">Shop sweets</a>
+  </div>
+</section>
+
+<div class="trust">
+  <span class="rv" style="--d:0s"><i class="fas fa-leaf"></i>Pure ghee, no preservatives</span>
+  <span class="rv" style="--d:.12s"><i class="fas fa-truck-fast"></i>Free delivery above ₹999</span>
+  <span class="rv" style="--d:.24s"><i class="fas fa-money-bill-wave"></i>Cash on delivery</span>
+</div>
+
+<main class="shop" id="shop">
+  <h2 class="rv">Explore our treats</h2>
+  <div class="tools">
+    <div class="cats" id="cats" role="group" aria-label="Categories"></div>
+    <label class="sr" for="sort">Sort by</label>
+    <select id="sort"><option value="pop">Most popular</option><option value="lo">Price: low to high</option><option value="hi">Price: high to low</option></select>
+  </div>
+  <div class="grid" id="grid" aria-live="polite"></div>
+</main>
+
+<section class="banner" aria-label="Gift hampers">
+  <h2 class="rv">Gifting, made grand</h2>
+  <p class="rv" style="--d:.15s">Festivals, weddings or a simple thank-you. Tell us your budget and we will pack a custom hamper of mithai, chocolates and bakes.</p>
+  <a class="btn rv" style="--d:.3s" id="hamper" target="_blank" rel="noopener">Order a custom hamper</a>
+</section>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-label="Your cart" aria-hidden="true">
+  <div class="dh"><h3>Your sweet box</h3><button class="x" id="close-cart" aria-label="Close cart"><i class="fas fa-times"></i></button></div>
+  <div class="items" id="items"></div>
+  <div class="df">
+    <div class="row"><span>Subtotal</span><strong id="sub">₹0</strong></div>
+    <button class="btn wine" id="checkout">Checkout</button>
+  </div>
+</aside>
+
+<dialog id="product"><div class="dbody" id="product-body"></div></dialog>
+
+<dialog id="co">
+  <div class="dbody">
+    <button class="x" data-close aria-label="Close"><i class="fas fa-times"></i></button>
+    <h3>Checkout</h3>
+    <div class="box" id="summary"></div>
+    <div class="promo"><input class="f" id="promo" placeholder="Promo code (SWEET20, FREESHIP)" aria-label="Promo code"><button type="button" id="apply">Apply</button></div>
+    <p class="note" id="promo-note" role="status"></p>
+    <form id="form">
+      <label for="name">Full name</label><input class="f" id="name" required autocomplete="name">
+      <label for="phone">Mobile number</label><input class="f" id="phone" type="tel" required pattern="[6-9][0-9]{9}" maxlength="10" inputmode="numeric" placeholder="10-digit number" autocomplete="tel-national">
+      <label for="addr">Address</label><input class="f" id="addr" required autocomplete="street-address" placeholder="House no., street, landmark">
+      <div class="two">
+        <div><label for="city">City</label><input class="f" id="city" required value="Bhimavaram"></div>
+        <div><label for="pin">PIN code</label><input class="f" id="pin" required pattern="[0-9]{6}" maxlength="6" inputmode="numeric"></div>
+      </div>
+      <label for="pay-method">Payment</label>
+      <select class="f" id="pay-method" style="width:100%;padding:11px 14px;border-radius:8px">
+        <option value="COD">Cash on Delivery (Pay cash when order arrives)</option>
+        <option value="UPI">UPI on Delivery (Scan QR / UPI ID at doorstep)</option>
+      </select>
+      <button class="btn wine" style="width:100%;margin-top:18px" type="submit">Place order</button>
+    </form>
+  </div>
+</dialog>
+
+<dialog id="thanks"><div class="dbody done" id="thanks-body"></div></dialog>
+<dialog id="orders"><div class="dbody" id="orders-body"></div></dialog>
+<dialog id="auth"><div class="dbody" id="auth-body"></div></dialog>
+
+<footer>
+  <h3>SugarBliss</h3>
+  <p>Bringing heritage flavours and modern delights to Bhimavaram.</p>
+  <p>2-14 Sweet Corner, Town Area, Bhimavaram, 534201</p>
+  <a id="fb-link" aria-label="Facebook"><i class="fab fa-facebook"></i></a>
+  <a id="ig-link" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
+  <a id="wa-link" aria-label="WhatsApp"><i class="fab fa-whatsapp"></i></a>
+  <small>&copy; 2026 SugarBliss. All rights reserved.</small>
+</footer>
+<div class="toast" id="toast" role="status"></div>
+
+<script id="sb-bootstrap" type="application/json">
+  {{ {"cats": categories_data, "products": products_data, "config": store_config} | tojson }}
+</script>
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
