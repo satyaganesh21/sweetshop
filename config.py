@@ -5,16 +5,22 @@ from dotenv import load_dotenv
 BASE_DIR = Path(__file__).resolve().parent
 load_dotenv(BASE_DIR / ".env")
 
+_db_url = os.getenv("DATABASE_URL", f"sqlite:///{BASE_DIR / 'sugarbliss.db'}").strip()
+if _db_url.startswith("postgres://"):
+    _db_url = _db_url.replace("postgres://", "postgresql://", 1)
+
 
 class Config:
     SECRET_KEY = os.getenv("SECRET_KEY", "dev-fallback-change-in-production")
     DEBUG = os.getenv("FLASK_DEBUG", "False").lower() == "true"
     TESTING = False
 
-    SQLALCHEMY_DATABASE_URI = os.getenv(
-        "DATABASE_URL", f"sqlite:///{BASE_DIR / 'sugarbliss.db'}"
-    )
+    SQLALCHEMY_DATABASE_URI = _db_url
     SQLALCHEMY_TRACK_MODIFICATIONS = False
+    SQLALCHEMY_ENGINE_OPTIONS = {
+        "pool_pre_ping": True,
+        "pool_recycle": 280,
+    }
 
     # Session & cookie hardening
     SESSION_COOKIE_HTTPONLY = True
