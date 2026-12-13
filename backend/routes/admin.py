@@ -1,5 +1,7 @@
+import csv
+import io
 from functools import wraps
-from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
+from flask import Blueprint, Response, abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 from sqlalchemy import func
 from backend.extensions import db
@@ -209,7 +211,6 @@ def update_product(product_id):
         flash("Price must be greater than ₹0 and stock cannot be negative.", "error")
         return redirect(url_for("admin.dashboard") + "#products-sec")
 
-    # Optional full details fields (when saving from the Edit Details panel)
     name = request.form.get("name", "").strip()
     weight = request.form.get("weight", "").strip()
     description = request.form.get("description", "").strip()
@@ -262,6 +263,154 @@ def delete_product(product_id):
     db.session.delete(product)
     db.session.commit()
     flash(f"Removed '{product_name}' from your menu.", "ok")
+    return redirect(url_for("admin.dashboard") + "#products-sec")
+
+
+@admin_bp.route("/products/sample-csv", methods=["GET"])
+@admin_required
+def download_sample_csv():
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow([
+        "name",
+        "category",
+        "weight",
+        "price",
+        "stock",
+        "image_primary",
+        "image_secondary",
+        "description",
+    ])
+    writer.writerow([
+        "Pure Ghee Kaju Katli",
+        "Traditional Sweets",
+        "250g Box",
+        "320",
+        "15",
+        "/static/images/products/kaju-katli.jpg",
+        "",
+        "Smooth diamond-cut cashew fudge slow-cooked with Grade-A whole cashews and pure cow ghee. Shelf life: 15 days.",
+    ])
+    writer.writerow([
+        "Bellam Sunnundalu",
+        "Traditional Sweets",
+        "250g Box (6 Pcs)",
+        "180",
+        "20",
+        "/static/images/products/sunnundalu.jpg",
+        "",
+        "Traditional West Godavari protein-rich laddus made from roasted black urad dal, organic bellam, and pure ghee. Shelf life: 20 days.",
+    ])
+    return Response(
+        output.getvalue(),
+        mimetype="text/csv",
+        headers={"Content-Disposition": "attachment; filename=sugarbliss_products_template.csv"},
+    )
+
+
+@admin_bp.route("/products/bulk-upload", methods=["POST"])
+@admin_required
+def bulk_upload_products():
+    file = request.files.get("csv_file")
+    if not file or not file.filename.lower().endswith(".csv"):
+        flash("Please upload a valid .csv file.", "error")
+        return redirect(url_for("admin.dashboard") + "#products-sec")
+
+    try:
+        raw_bytes = file.read()
+        try:
+            text = raw_bytes.decode("utf-8-sig")
+        except UnicodeDecodeError:
+            text = raw_bytes.decode("latin-1")
+
+        reader = csv.DictReader(io.StringIO(text))
+        if not reader.fieldnames:
+            flash("The uploaded CSV file is empty.", "error")
+            return redirect(url_for("admin.dashboard") + "#products-sec")
+
+        reader.fieldnames = [h.strip().lower() for h in reader.fieldnames]
+        required_cols = {"name", "category", "weight", "price", "stock", "image_primary", "description"}
+        missing = required_cols - set(reader.fieldnames)
+        if missing:
+            flash(f"Missing required CSV columns: {', '.join(sorted(missing))}", "error")
+            return redirect(url_for("admin.dashboard") + "#products-sec")
+
+        added_count = 0
+        updated_count = 0
+        skipped_rows = []
+
+        for row_num, row in enumerate(reader, start=2):
+            name = (row.get("name") or "").strip()
+            cat_name = (row.get("category") or "").strip()
+            weight = (row.get("weight") or "").strip()
+            image_primary = (row.get("image_primary") or "").strip()
+            image_secondary = (row.get("image_secondary") or "").strip() or image_primary
+            description = (row.get("description") or "").strip()
+
+            if not name and not cat_name:
+                continue
+
+            try:
+                price_rupees = int(float((row.get("price") or "0").strip()))
+                stock = int(float((row.get("stock") or "0").strip()))
+            except ValueError:
+                skipped_rows.append(f"Row {row_num} ({name or 'unnamed'}): invalid price/stock")
+                continue
+
+            if not name or not cat_name or not weight or not image_primary or not description or price_rupees <= 0 or stock < 0:
+                skipped_rows.append(f"Row {row_num} ({name or 'unnamed'}): incomplete or invalid fields")
+                continue
+
+            slug = "".join(ch if ch.isalnum() else "-" for ch in cat_name.lower()).strip("-")
+            category = Category.query.filter(
+                (func.lower(Category.name) == cat_name.lower()) | (Category.slug == slug)
+            ).first()
+            if not category:
+                category = Category(name=cat_name, slug=slug or "general", is_active=True)
+                db.session.add(category)
+                db.session.flush()
+
+            existing = Product.query.filter(
+                func.lower(Product.name) == name.lower(),
+                func.lower(Product.weight) == weight.lower(),
+            ).first()
+
+            if existing:
+                existing.category_id = category.id
+                existing.price_paise = price_rupees * 100
+                existing.stock = stock
+                existing.image_primary = image_primary
+                existing.image_secondary = image_secondary
+                existing.description = description
+                existing.is_active = True
+                updated_count += 1
+            else:
+                db.session.add(
+                    Product(
+                        category_id=category.id,
+                        name=name,
+                        description=description,
+                        weight=weight,
+                        price_paise=price_rupees * 100,
+                        stock=stock,
+                        rating=5,
+                        reviews=1,
+                        image_primary=image_primary,
+                        image_secondary=image_secondary,
+                        is_active=True,
+                    )
+                )
+                added_count += 1
+
+        db.session.commit()
+        summary = f"Bulk import complete: {added_count} added, {updated_count} updated."
+        if skipped_rows:
+            summary += f" Skipped {len(skipped_rows)} row(s): " + "; ".join(skipped_rows[:3])
+        flash(summary, "ok" if (added_count or updated_count) else "error")
+    except Exception as exc:
+        db.session.rollback()
+        flash(f"CSV import failed: {exc}", "error")
+
     return redirect(url_for("admin.dashboard") + "#products-sec")
 
 

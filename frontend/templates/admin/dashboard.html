@@ -46,6 +46,11 @@
   .field input,.field select,.field textarea{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:6px;font:400 14px 'Poppins',sans-serif;background:#fff;box-sizing:border-box}
   .field.wide{grid-column:1 / -1}
 
+  .bulk-bar{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+  .bulk-bar h3{margin:0 0 4px}
+  .bulk-bar p{margin:0;font-size:13px;color:var(--muted)}
+  .file-in{font-size:13px;background:#fff;padding:7px 10px;border:1px solid var(--line);border-radius:6px}
+
   .tbl-wrap{overflow-x:auto}
   table{width:100%;border-collapse:collapse;font-size:14px;min-width:760px}
   th,td{text-align:left;padding:12px;border-bottom:1px solid var(--line);vertical-align:middle}
@@ -123,16 +128,31 @@
     <div class="sec-head">
       <div>
         <h2>Product Menu &amp; Stock</h2>
-        <p class="sec-sub">Add real SugarBliss items, update daily prices/stock, or remove old demo products.</p>
+        <p class="sec-sub">Upload products in bulk via CSV, add single items, or edit/remove existing products.</p>
       </div>
       <button type="button" class="btn wine" style="padding:10px 18px;font-size:14px" onclick="document.getElementById('new-product-box').toggleAttribute('hidden')">
-        <i class="fas fa-plus"></i> Add New Product
+        <i class="fas fa-plus"></i> Add Single Product
       </button>
     </div>
 
-    <!-- Add Product Form (collapsible) -->
+    <!-- Bulk CSV Upload Bar -->
+    <div class="form-box bulk-bar">
+      <div>
+        <h3><i class="fas fa-file-csv"></i> Bulk Upload via Excel / CSV</h3>
+        <p>
+          Save your Excel sheet as <strong>CSV (Comma delimited) (*.csv)</strong> and import all products at once.
+          <a href="{{ url_for('admin.download_sample_csv') }}" style="color:var(--wine);font-weight:600;text-decoration:underline">Download Sample CSV</a>
+        </p>
+      </div>
+      <form class="inline-form" method="POST" action="{{ url_for('admin.bulk_upload_products') }}" enctype="multipart/form-data">
+        <input class="file-in" type="file" name="csv_file" accept=".csv" required>
+        <button class="btn wine" type="submit" style="padding:10px 18px;font-size:13px"><i class="fas fa-upload"></i> Import CSV</button>
+      </form>
+    </div>
+
+    <!-- Add Single Product Form (collapsible) -->
     <div class="form-box" id="new-product-box" {% if products|length > 0 %}hidden{% endif %}>
-      <h3>Add a New Item to Your Storefront</h3>
+      <h3>Add a Single Item to Your Storefront</h3>
       <form method="POST" action="{{ url_for('admin.create_product') }}">
         <div class="form-grid">
           <div class="field">
@@ -161,7 +181,7 @@
           </div>
           <div class="field">
             <label>Product Photo URL or Unsplash ID *</label>
-            <input name="image_primary" placeholder="https://... or photo-..." required>
+            <input name="image_primary" placeholder="/static/images/products/... or https://..." required>
           </div>
           <div class="field">
             <label>Second Photo URL (Optional)</label>
@@ -289,7 +309,7 @@
       </table>
     </div>
     {% else %}
-      <p style="color:var(--muted)">No products on your menu yet. Click <strong>Add New Product</strong> above to add your first item.</p>
+      <p style="color:var(--muted)">No products on your menu yet. Upload a CSV file or click <strong>Add Single Product</strong> above.</p>
     {% endif %}
   </section>
 
