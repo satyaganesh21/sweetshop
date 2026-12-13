@@ -7,8 +7,9 @@ load_dotenv(BASE_DIR / ".env")
 
 _db_url = os.getenv("DATABASE_URL", f"sqlite:///{BASE_DIR / 'sugarbliss.db'}").strip()
 if _db_url.startswith("postgres://"):
-    _db_url = _db_url.replace("postgres://", "postgresql://", 1)
-
+    _db_url = _db_url.replace("postgres://", "postgresql+psycopg://", 1)
+elif _db_url.startswith("postgresql://"):
+    _db_url = _db_url.replace("postgresql://", "postgresql+psycopg://", 1)
 
 class Config:
     SECRET_KEY = os.getenv("SECRET_KEY", "dev-fallback-change-in-production")
