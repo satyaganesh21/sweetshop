@@ -1,6 +1,7 @@
 import os
 from pathlib import Path
 from dotenv import load_dotenv
+from sqlalchemy.pool import NullPool
 
 BASE_DIR = Path(__file__).resolve().parent
 load_dotenv(BASE_DIR / ".env")
@@ -11,6 +12,9 @@ if _db_url.startswith("postgres://"):
 elif _db_url.startswith("postgresql://"):
     _db_url = _db_url.replace("postgresql://", "postgresql+psycopg://", 1)
 
+_is_postgres = _db_url.startswith("postgresql")
+
+
 class Config:
     SECRET_KEY = os.getenv("SECRET_KEY", "dev-fallback-change-in-production")
     DEBUG = os.getenv("FLASK_DEBUG", "False").lower() == "true"
@@ -18,10 +22,20 @@ class Config:
 
     SQLALCHEMY_DATABASE_URI = _db_url
     SQLALCHEMY_TRACK_MODIFICATIONS = False
-    SQLALCHEMY_ENGINE_OPTIONS = {
-        "pool_pre_ping": True,
-        "pool_recycle": 280,
-    }
+    SQLALCHEMY_ENGINE_OPTIONS = (
+        {
+            "poolclass": NullPool,
+            "connect_args": {
+                "sslmode": "require",
+                "keepalives": 1,
+                "keepalives_idle": 30,
+                "keepalives_interval": 10,
+                "keepalives_count": 5,
+            },
+        }
+        if _is_postgres
+        else {}
+    )
 
     # Session & cookie hardening
     SESSION_COOKIE_HTTPONLY = True
