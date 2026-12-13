@@ -7,7 +7,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-<script>try{document.documentElement.dataset.theme=localStorage.getItem("sb_theme")||"royal"}catch(e){document.documentElement.dataset.theme="royal"}</script>
+<script>
+  try {
+    document.documentElement.dataset.theme = localStorage.getItem("sb_theme") || "royal";
+  } catch (e) {
+    document.documentElement.dataset.theme = "royal";
+  }
+</script>
 <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 <style>
   .adm-wrap{max-width:1240px;margin:0 auto;padding:24px 20px 64px}
@@ -220,8 +226,8 @@
             </td>
             <td>
               <div class="inline-form">
-                <button type="button" class="btn-sm btn-edit" onclick="toggleEditRow({{ p.id }})"><i class="fas fa-pen"></i> Edit Details</button>
-                <form method="POST" action="{{ url_for('admin.delete_product', product_id=p.id) }}" onsubmit="return confirm('Remove {{ p.name }} from your menu?');">
+                <button type="button" class="btn-sm btn-edit js-toggle-edit" data-id="{{ p.id }}"><i class="fas fa-pen"></i> Edit Details</button>
+                <form method="POST" action="{{ url_for('admin.delete_product', product_id=p.id) }}" data-name="{{ p.name }}" onsubmit="return confirm('Remove ' + this.dataset.name + ' from your menu?');">
                   <button class="btn-sm btn-del" type="submit"><i class="fas fa-trash"></i> Remove</button>
                 </form>
               </div>
@@ -272,7 +278,7 @@
                       <input type="checkbox" name="is_active" {% if p.is_active %}checked{% endif %}> Visible on Storefront
                     </label>
                     <button class="btn-sm btn-save" type="submit" style="padding:9px 16px">Save All Changes</button>
-                    <button type="button" class="btn-sm btn-edit" style="padding:9px 14px" onclick="toggleEditRow({{ p.id }})">Close</button>
+                    <button type="button" class="btn-sm btn-edit js-toggle-edit" data-id="{{ p.id }}" style="padding:9px 14px">Close</button>
                   </div>
                 </form>
               </div>
@@ -371,7 +377,7 @@
             <td><code>{{ c.slug }}</code></td>
             <td>{{ c.products|length }}</td>
             <td>
-              <form method="POST" action="{{ url_for('admin.delete_category', category_id=c.id) }}" onsubmit="return confirm('Delete category {{ c.name }}?');">
+              <form method="POST" action="{{ url_for('admin.delete_category', category_id=c.id) }}" data-name="{{ c.name }}" onsubmit="return confirm('Delete category ' + this.dataset.name + '?');">
                 <button class="btn-sm btn-del" type="submit"><i class="fas fa-trash"></i> Delete</button>
               </form>
             </td>
@@ -477,10 +483,12 @@
     showTab(window.location.hash.substring(1));
   }
 
-  function toggleEditRow(id) {
-    const row = document.getElementById("edit-row-" + id);
-    if (row) row.classList.toggle("open");
-  }
+  document.querySelectorAll(".js-toggle-edit").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const row = document.getElementById("edit-row-" + btn.dataset.id);
+      if (row) row.classList.toggle("open");
+    });
+  });
 </script>
 </body>
 </html>
