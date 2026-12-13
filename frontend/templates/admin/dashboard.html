@@ -39,7 +39,7 @@
   .sec-head h2{font:700 22px 'Playfair Display',serif;color:var(--wine);margin:0}
   .sec-sub{color:var(--muted);font-size:13px;margin:2px 0 0}
 
-  .form-box{background:var(--biscuit);border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:22px}
+  .form-box{background:var(--biscuit);border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:16px}
   .form-box h3{font:600 16px 'Poppins',sans-serif;color:var(--wine);margin:0 0 14px}
   .form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
   .field label{display:block;font-size:12px;font-weight:600;color:var(--ink);margin-bottom:5px}
@@ -128,7 +128,7 @@
     <div class="sec-head">
       <div>
         <h2>Product Menu &amp; Stock</h2>
-        <p class="sec-sub">Upload products in bulk via CSV (auto-matched to <code>static/images/products/</code>) or manage items individually.</p>
+        <p class="sec-sub">Import rows via CSV, upload a ZIP of product photos, or manage items individually.</p>
       </div>
       <button type="button" class="btn wine" style="padding:10px 18px;font-size:14px" onclick="document.getElementById('new-product-box').toggleAttribute('hidden')">
         <i class="fas fa-plus"></i> Add Single Product
@@ -140,13 +140,27 @@
       <div>
         <h3><i class="fas fa-file-csv"></i> Bulk Upload via Excel / CSV</h3>
         <p>
-          Put photos in <code>frontend/static/images/products/</code> named by sweet name or <code>1.jpg</code>, <code>2.jpg</code>, then upload your CSV.
+          Upload your <code>.csv</code> file with columns <code>name,category,weight,price,stock,description</code> (optional <code>image_primary</code>).
           <a href="{{ url_for('admin.download_sample_csv') }}" style="color:var(--wine);font-weight:600;text-decoration:underline">Download Sample CSV</a>
         </p>
       </div>
       <form class="inline-form" method="POST" action="{{ url_for('admin.bulk_upload_products') }}" enctype="multipart/form-data">
         <input class="file-in" type="file" name="csv_file" accept=".csv" required>
         <button class="btn wine" type="submit" style="padding:10px 18px;font-size:13px"><i class="fas fa-upload"></i> Import CSV</button>
+      </form>
+    </div>
+
+    <!-- Bulk ZIP Photo Archive Upload Bar -->
+    <div class="form-box bulk-bar" style="margin-bottom:22px">
+      <div>
+        <h3><i class="fas fa-file-archive"></i> Bulk Upload Product Photos (.ZIP)</h3>
+        <p>
+          Zip your <code>.jpg</code>, <code>.png</code>, or <code>.webp</code> images named by sweet name (e.g. <code>Atreyapuram Pootharekulu.jpg</code>) or <code>1.jpg</code>–<code>20.jpg</code> to unpack into <code>static/images/products/</code> and auto-link products.
+        </p>
+      </div>
+      <form class="inline-form" method="POST" action="{{ url_for('admin.bulk_upload_zip') }}" enctype="multipart/form-data">
+        <input class="file-in" type="file" name="zip_file" accept=".zip" required>
+        <button class="btn wine" type="submit" style="padding:10px 18px;font-size:13px"><i class="fas fa-images"></i> Upload ZIP</button>
       </form>
     </div>
 

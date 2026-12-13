@@ -1,8 +1,19 @@
 import csv
 import io
 import os
+import zipfile
 from functools import wraps
-from flask import Blueprint, Response, abort, current_app, flash, redirect, render_template, request, url_for
+from flask import (
+    Blueprint,
+    Response,
+    abort,
+    current_app,
+    flash,
+    redirect,
+    render_template,
+    request,
+    url_for,
+)
 from flask_login import current_user, login_required
 from sqlalchemy import func
 from backend.extensions import db
@@ -20,6 +31,7 @@ ORDER_STATUSES = [
     "Cancelled",
 ]
 PAYMENT_STATUSES = ["Pending", "Paid", "Refunded"]
+ALLOWED_IMAGE_EXTS = (".jpg", ".jpeg", ".png", ".webp")
 
 
 def admin_required(view):
@@ -33,37 +45,61 @@ def admin_required(view):
     return wrapped
 
 
-def _resolve_local_product_image(name, row_index, explicit_image=""):
-    """Match an explicit filename, exact/slugged sweet name, or row number (1, 2, 3...) inside static/images/products/."""
+def _slugify_name(value):
+    slug = "".join(ch if ch.isalnum() else "-" for ch in (value or "").lower()).strip("-")
+    while "--" in slug:
+        slug = slug.replace("--", "-")
+    return slug
+
+
+def _get_products_image_dir():
     products_dir = os.path.join(current_app.static_folder, "images", "products")
     os.makedirs(products_dir, exist_ok=True)
-    exts = (".jpg", ".jpeg", ".png", ".webp")
+    return products_dir
 
+
+def _list_product_images():
+    products_dir = _get_products_image_dir()
     try:
-        existing_files = {f.lower(): f for f in os.listdir(products_dir)}
+        return {
+            f.lower(): f
+            for f in os.listdir(products_dir)
+            if os.path.isfile(os.path.join(products_dir, f)) and f.lower().endswith(ALLOWED_IMAGE_EXTS)
+        }
     except OSError:
-        existing_files = {}
+        return {}
+
+
+def _resolve_local_product_image(name, row_index, explicit_image="", existing_files=None):
+    """Match an explicit filename, exact/slugged sweet name, or row number (1, 2, 3...) inside static/images/products/."""
+    if existing_files is None:
+        existing_files = _list_product_images()
 
     if explicit_image:
         if explicit_image.startswith(("http://", "https://", "/")):
             return explicit_image
-        _, ext = os.path.splitext(explicit_image)
-        candidates = [explicit_image] if ext else [explicit_image + e for e in exts]
+        base_only = os.path.basename(explicit_image)
+        _, ext = os.path.splitext(base_only)
+        candidates = [base_only] if ext else [base_only + e for e in ALLOWED_IMAGE_EXTS]
         for cand in candidates:
             if cand.lower() in existing_files:
                 return f"/static/images/products/{existing_files[cand.lower()]}"
 
-    slug_dash = "".join(ch if ch.isalnum() else "-" for ch in name.lower()).strip("-")
-    while "--" in slug_dash:
-        slug_dash = slug_dash.replace("--", "-")
+    slug_dash = _slugify_name(name)
     slug_under = slug_dash.replace("-", "_")
 
-    base_candidates = [name, name.lower(), slug_dash, slug_under, str(row_index)]
+    base_candidates = [
+        (name or "").strip(),
+        (name or "").strip().lower(),
+        slug_dash,
+        slug_under,
+        str(row_index),
+    ]
 
     for base in base_candidates:
         if not base:
             continue
-        for ext in exts:
+        for ext in ALLOWED_IMAGE_EXTS:
             target = (base + ext).lower()
             if target in existing_files:
                 return f"/static/images/products/{existing_files[target]}"
@@ -213,8 +249,17 @@ def create_product():
         flash("Price must be greater than ₹0 and stock cannot be negative.", "error")
         return redirect(url_for("admin.dashboard") + "#products-sec")
 
-    image_primary = _resolve_local_product_image(name, Product.query.count() + 1, raw_primary)
-    image_secondary = _resolve_local_product_image(name, Product.query.count() + 1, raw_secondary) if raw_secondary else image_primary
+    existing_files = _list_product_images()
+    image_primary = _resolve_local_product_image(
+        name, Product.query.count() + 1, raw_primary, existing_files=existing_files
+    )
+    image_secondary = (
+        _resolve_local_product_image(
+            name, Product.query.count() + 1, raw_secondary, existing_files=existing_files
+        )
+        if raw_secondary
+        else image_primary
+    )
 
     product = Product(
         category_id=category.id,
@@ -267,9 +312,18 @@ def update_product(product_id):
     if description:
         product.description = description
     if image_primary:
-        resolved = _resolve_local_product_image(product.name, product.id, image_primary)
+        existing_files = _list_product_images()
+        resolved = _resolve_local_product_image(
+            product.name, product.id, image_primary, existing_files=existing_files
+        )
         product.image_primary = resolved
-        product.image_secondary = _resolve_local_product_image(product.name, product.id, image_secondary) if image_secondary else resolved
+        product.image_secondary = (
+            _resolve_local_product_image(
+                product.name, product.id, image_secondary, existing_files=existing_files
+            )
+            if image_secondary
+            else resolved
+        )
     if category_id.isdigit():
         cat = db.session.get(Category, int(category_id))
         if cat:
@@ -323,12 +377,12 @@ def download_sample_csv():
         "description",
     ])
     writer.writerow([
-        "Pure Ghee Kaju Katli",
+        "Atreyapuram Pootharekulu",
         "Traditional Sweets",
-        "250g Box",
-        "320",
-        "15",
-        "Smooth diamond-cut cashew fudge slow-cooked with Grade-A whole cashews and pure cow ghee. Shelf life: 15 days.",
+        "250g Box (10 Pcs)",
+        "260",
+        "20",
+        "Paper-thin rice starch sheets folded with powdered organic jaggery, pure cow ghee, and crushed dry fruits. Shelf life: 15 days.",
     ])
     writer.writerow([
         "Bellam Sunnundalu",
@@ -372,6 +426,7 @@ def bulk_upload_products():
             flash(f"Missing required CSV columns: {', '.join(sorted(missing))}", "error")
             return redirect(url_for("admin.dashboard") + "#products-sec")
 
+        existing_files = _list_product_images()
         added_count = 0
         updated_count = 0
         skipped_rows = []
@@ -400,11 +455,19 @@ def bulk_upload_products():
                 skipped_rows.append(f"Row {row_num} ({name or 'unnamed'}): incomplete or invalid fields")
                 continue
 
-            image_primary = _resolve_local_product_image(name, item_index, explicit_img)
+            image_primary = _resolve_local_product_image(
+                name, item_index, explicit_img, existing_files=existing_files
+            )
             raw_secondary = (row.get("image_secondary") or "").strip()
-            image_secondary = _resolve_local_product_image(name, item_index, raw_secondary) if raw_secondary else image_primary
+            image_secondary = (
+                _resolve_local_product_image(
+                    name, item_index, raw_secondary, existing_files=existing_files
+                )
+                if raw_secondary
+                else image_primary
+            )
 
-            slug = "".join(ch if ch.isalnum() else "-" for ch in cat_name.lower()).strip("-")
+            slug = _slugify_name(cat_name)
             category = Category.query.filter(
                 (func.lower(Category.name) == cat_name.lower()) | (Category.slug == slug)
             ).first()
@@ -446,7 +509,10 @@ def bulk_upload_products():
                 added_count += 1
 
         db.session.commit()
-        summary = f"Bulk import complete: {added_count} added, {updated_count} updated (auto-matched photos from static/images/products/)."
+        summary = (
+            f"Bulk import complete: {added_count} added, {updated_count} updated "
+            "(matched photos from static/images/products/)."
+        )
         if skipped_rows:
             summary += f" Skipped {len(skipped_rows)} row(s): " + "; ".join(skipped_rows[:3])
         flash(summary, "ok" if (added_count or updated_count) else "error")
@@ -457,13 +523,98 @@ def bulk_upload_products():
     return redirect(url_for("admin.dashboard") + "#products-sec")
 
 
+@admin_bp.route("/products/bulk-zip", methods=["POST"])
+@admin_required
+def bulk_upload_zip():
+    zip_file = request.files.get("zip_file")
+    if not zip_file or not zip_file.filename.lower().endswith(".zip"):
+        flash("Please upload a valid .zip archive containing product images.", "error")
+        return redirect(url_for("admin.dashboard") + "#products-sec")
+
+    try:
+        products_dir = _get_products_image_dir()
+        extracted_stems = {}
+        skipped_entries = 0
+
+        with zipfile.ZipFile(io.BytesIO(zip_file.read()), "r") as zf:
+            for info in zf.infolist():
+                if info.is_dir():
+                    continue
+                # Skip macOS metadata and hidden files
+                parts = [p for p in info.filename.replace("\\", "/").split("/") if p]
+                if not parts or "__MACOSX" in parts or parts[-1].startswith("."):
+                    continue
+
+                clean_name = os.path.basename(parts[-1])
+                stem, ext = os.path.splitext(clean_name)
+                ext_lower = ext.lower()
+                if ext_lower not in ALLOWED_IMAGE_EXTS or not stem:
+                    skipped_entries += 1
+                    continue
+
+                # Prevent path traversal and keep lowercase filename for Linux consistency
+                safe_filename = _slugify_name(stem) + ext_lower
+                if not safe_filename.startswith("."):
+                    dest_path = os.path.join(products_dir, safe_filename)
+                    data = zf.read(info)
+                    with open(dest_path, "wb") as out_f:
+                        out_f.write(data)
+
+                    extracted_stems[stem.lower()] = f"/static/images/products/{safe_filename}"
+                    extracted_stems[_slugify_name(stem)] = f"/static/images/products/{safe_filename}"
+                    extracted_stems[_slugify_name(stem).replace("-", "_")] = (
+                        f"/static/images/products/{safe_filename}"
+                    )
+
+        if not extracted_stems:
+            flash("No supported image files (.jpg, .jpeg, .png, .webp) were found inside the ZIP.", "error")
+            return redirect(url_for("admin.dashboard") + "#products-sec")
+
+        all_products = Product.query.order_by(Product.id.asc()).all()
+        matched_count = 0
+
+        for idx, product in enumerate(all_products, start=1):
+            candidates = [
+                (product.name or "").strip().lower(),
+                _slugify_name(product.name),
+                _slugify_name(product.name).replace("-", "_"),
+                str(idx),
+                str(product.id),
+            ]
+            chosen_url = None
+            for cand in candidates:
+                if cand and cand in extracted_stems:
+                    chosen_url = extracted_stems[cand]
+                    break
+
+            if chosen_url:
+                product.image_primary = chosen_url
+                if not product.image_secondary or product.image_secondary.endswith("/default.jpg"):
+                    product.image_secondary = chosen_url
+                matched_count += 1
+
+        db.session.commit()
+        unique_images = len({v for v in extracted_stems.values()})
+        msg = f"ZIP extracted ({unique_images} image(s)) and linked to {matched_count} product(s)."
+        if skipped_entries:
+            msg += f" Ignored {skipped_entries} non-image entry/entries."
+        flash(msg, "ok")
+    except zipfile.BadZipFile:
+        flash("The uploaded file is not a valid ZIP archive.", "error")
+    except Exception as exc:
+        db.session.rollback()
+        flash(f"ZIP image upload failed: {exc}", "error")
+
+    return redirect(url_for("admin.dashboard") + "#products-sec")
+
+
 @admin_bp.route("/categories/create", methods=["POST"])
 @admin_required
 def create_category():
     name = request.form.get("name", "").strip()
     slug = request.form.get("slug", "").strip().lower().replace(" ", "-")
     if not slug and name:
-        slug = "".join(ch if ch.isalnum() else "-" for ch in name.lower()).strip("-")
+        slug = _slugify_name(name)
 
     if not name or not slug:
         flash("Category name is required.", "error")
