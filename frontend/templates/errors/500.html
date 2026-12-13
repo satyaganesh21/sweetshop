@@ -8,14 +8,22 @@
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("sb_theme")||"royal"}catch(e){document.documentElement.dataset.theme="royal"}</script>
 <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<style>
+  body{margin:0;font-family:'Poppins',sans-serif;background:var(--cream,#fdf9f3);color:var(--ink,#2b1810)}
+  .err-main{min-height:80vh;display:grid;place-items:center;text-align:center;padding:24px}
+  .err-tag{font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--saffron,#d97706);margin:0}
+  .err-title{font:700 clamp(2.2rem,5vw,3.4rem) 'Playfair Display',serif;color:var(--wine,#5c1a28);margin:8px 0 12px}
+  .err-msg{color:var(--muted,#6e5a52);max-width:440px;margin:0 auto 24px}
+  .err-btn{display:inline-block;padding:11px 22px;border-radius:8px;background:var(--wine,#5c1a28);color:#fff;text-decoration:none;font-weight:600}
+</style>
 </head>
 <body>
-  <main style="min-height:80vh;display:grid;place-items:center;text-align:center;padding:24px">
+  <main class="err-main">
     <div>
-      <p style="font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--saffron)">500 Server Error</p>
-      <h1 style="font:700 clamp(2.2rem,5vw,3.4rem) 'Playfair Display',serif;color:var(--wine);margin:8px 0 12px">Kitchen hiccup</h1>
-      <p style="color:var(--muted);max-width:440px;margin:0 auto 24px">Something unexpected happened on our end. Please try again in a moment.</p>
-      <a href="{{ url_for('main.index') }}" class="btn wine">Back to SugarBliss</a>
+      <p class="err-tag">500 Server Error</p>
+      <h1 class="err-title">Kitchen hiccup</h1>
+      <p class="err-msg">Something unexpected happened on our end. Please try again in a moment.</p>
+      <a href="{{ home_url | default(url_for('main.index')) }}" class="err-btn btn wine">Back to SugarBliss</a>
     </div>
   </main>
 </body>

@@ -128,7 +128,7 @@
     <div class="sec-head">
       <div>
         <h2>Product Menu &amp; Stock</h2>
-        <p class="sec-sub">Upload products in bulk via CSV, add single items, or edit/remove existing products.</p>
+        <p class="sec-sub">Upload products in bulk via CSV (auto-matched to <code>static/images/products/</code>) or manage items individually.</p>
       </div>
       <button type="button" class="btn wine" style="padding:10px 18px;font-size:14px" onclick="document.getElementById('new-product-box').toggleAttribute('hidden')">
         <i class="fas fa-plus"></i> Add Single Product
@@ -140,7 +140,7 @@
       <div>
         <h3><i class="fas fa-file-csv"></i> Bulk Upload via Excel / CSV</h3>
         <p>
-          Save your Excel sheet as <strong>CSV (Comma delimited) (*.csv)</strong> and import all products at once.
+          Put photos in <code>frontend/static/images/products/</code> named by sweet name or <code>1.jpg</code>, <code>2.jpg</code>, then upload your CSV.
           <a href="{{ url_for('admin.download_sample_csv') }}" style="color:var(--wine);font-weight:600;text-decoration:underline">Download Sample CSV</a>
         </p>
       </div>
@@ -180,11 +180,11 @@
             <input type="number" name="stock" min="0" value="10" required>
           </div>
           <div class="field">
-            <label>Product Photo URL or Unsplash ID *</label>
-            <input name="image_primary" placeholder="/static/images/products/... or https://..." required>
+            <label>Photo Filename in folder (Optional)</label>
+            <input name="image_primary" placeholder="Leave blank to auto-match sweet name">
           </div>
           <div class="field">
-            <label>Second Photo URL (Optional)</label>
+            <label>Second Photo Filename (Optional)</label>
             <input name="image_secondary" placeholder="Leave blank to use main photo">
           </div>
           <div class="field wide">
@@ -285,7 +285,7 @@
                       <input type="number" name="stock" min="0" value="{{ p.stock }}" required>
                     </div>
                     <div class="field">
-                      <label>Main Photo URL or Unsplash ID</label>
+                      <label>Photo Path / Filename</label>
                       <input name="image_primary" value="{{ p.image_primary }}" required>
                     </div>
                     <div class="field wide">

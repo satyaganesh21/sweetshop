@@ -1,7 +1,8 @@
 import csv
 import io
+import os
 from functools import wraps
-from flask import Blueprint, Response, abort, flash, redirect, render_template, request, url_for
+from flask import Blueprint, Response, abort, current_app, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 from sqlalchemy import func
 from backend.extensions import db
@@ -30,6 +31,44 @@ def admin_required(view):
         return view(*args, **kwargs)
 
     return wrapped
+
+
+def _resolve_local_product_image(name, row_index, explicit_image=""):
+    """Match an explicit filename, exact/slugged sweet name, or row number (1, 2, 3...) inside static/images/products/."""
+    products_dir = os.path.join(current_app.static_folder, "images", "products")
+    os.makedirs(products_dir, exist_ok=True)
+    exts = (".jpg", ".jpeg", ".png", ".webp")
+
+    try:
+        existing_files = {f.lower(): f for f in os.listdir(products_dir)}
+    except OSError:
+        existing_files = {}
+
+    if explicit_image:
+        if explicit_image.startswith(("http://", "https://", "/")):
+            return explicit_image
+        _, ext = os.path.splitext(explicit_image)
+        candidates = [explicit_image] if ext else [explicit_image + e for e in exts]
+        for cand in candidates:
+            if cand.lower() in existing_files:
+                return f"/static/images/products/{existing_files[cand.lower()]}"
+
+    slug_dash = "".join(ch if ch.isalnum() else "-" for ch in name.lower()).strip("-")
+    while "--" in slug_dash:
+        slug_dash = slug_dash.replace("--", "-")
+    slug_under = slug_dash.replace("-", "_")
+
+    base_candidates = [name, name.lower(), slug_dash, slug_under, str(row_index)]
+
+    for base in base_candidates:
+        if not base:
+            continue
+        for ext in exts:
+            target = (base + ext).lower()
+            if target in existing_files:
+                return f"/static/images/products/{existing_files[target]}"
+
+    return "/static/images/products/default.jpg"
 
 
 @admin_bp.route("", methods=["GET"])
@@ -155,8 +194,8 @@ def create_product():
     name = request.form.get("name", "").strip()
     description = request.form.get("description", "").strip()
     weight = request.form.get("weight", "").strip()
-    image_primary = request.form.get("image_primary", "").strip()
-    image_secondary = request.form.get("image_secondary", "").strip() or image_primary
+    raw_primary = request.form.get("image_primary", "").strip()
+    raw_secondary = request.form.get("image_secondary", "").strip()
 
     try:
         category_id = int(request.form.get("category_id", 0))
@@ -167,12 +206,15 @@ def create_product():
         return redirect(url_for("admin.dashboard") + "#products-sec")
 
     category = db.session.get(Category, category_id)
-    if not name or not description or not weight or not image_primary or not category:
+    if not name or not description or not weight or not category:
         flash("Please fill in all required product fields.", "error")
         return redirect(url_for("admin.dashboard") + "#products-sec")
     if price_rupees <= 0 or stock < 0:
         flash("Price must be greater than ₹0 and stock cannot be negative.", "error")
         return redirect(url_for("admin.dashboard") + "#products-sec")
+
+    image_primary = _resolve_local_product_image(name, Product.query.count() + 1, raw_primary)
+    image_secondary = _resolve_local_product_image(name, Product.query.count() + 1, raw_secondary) if raw_secondary else image_primary
 
     product = Product(
         category_id=category.id,
@@ -225,8 +267,9 @@ def update_product(product_id):
     if description:
         product.description = description
     if image_primary:
-        product.image_primary = image_primary
-        product.image_secondary = image_secondary or image_primary
+        resolved = _resolve_local_product_image(product.name, product.id, image_primary)
+        product.image_primary = resolved
+        product.image_secondary = _resolve_local_product_image(product.name, product.id, image_secondary) if image_secondary else resolved
     if category_id.isdigit():
         cat = db.session.get(Category, int(category_id))
         if cat:
@@ -277,8 +320,6 @@ def download_sample_csv():
         "weight",
         "price",
         "stock",
-        "image_primary",
-        "image_secondary",
         "description",
     ])
     writer.writerow([
@@ -287,8 +328,6 @@ def download_sample_csv():
         "250g Box",
         "320",
         "15",
-        "/static/images/products/kaju-katli.jpg",
-        "",
         "Smooth diamond-cut cashew fudge slow-cooked with Grade-A whole cashews and pure cow ghee. Shelf life: 15 days.",
     ])
     writer.writerow([
@@ -297,8 +336,6 @@ def download_sample_csv():
         "250g Box (6 Pcs)",
         "180",
         "20",
-        "/static/images/products/sunnundalu.jpg",
-        "",
         "Traditional West Godavari protein-rich laddus made from roasted black urad dal, organic bellam, and pure ghee. Shelf life: 20 days.",
     ])
     return Response(
@@ -329,7 +366,7 @@ def bulk_upload_products():
             return redirect(url_for("admin.dashboard") + "#products-sec")
 
         reader.fieldnames = [h.strip().lower() for h in reader.fieldnames]
-        required_cols = {"name", "category", "weight", "price", "stock", "image_primary", "description"}
+        required_cols = {"name", "category", "weight", "price", "stock", "description"}
         missing = required_cols - set(reader.fieldnames)
         if missing:
             flash(f"Missing required CSV columns: {', '.join(sorted(missing))}", "error")
@@ -338,17 +375,19 @@ def bulk_upload_products():
         added_count = 0
         updated_count = 0
         skipped_rows = []
+        item_index = 0
 
         for row_num, row in enumerate(reader, start=2):
             name = (row.get("name") or "").strip()
             cat_name = (row.get("category") or "").strip()
             weight = (row.get("weight") or "").strip()
-            image_primary = (row.get("image_primary") or "").strip()
-            image_secondary = (row.get("image_secondary") or "").strip() or image_primary
             description = (row.get("description") or "").strip()
+            explicit_img = (row.get("image") or row.get("image_primary") or "").strip()
 
             if not name and not cat_name:
                 continue
+
+            item_index += 1
 
             try:
                 price_rupees = int(float((row.get("price") or "0").strip()))
@@ -357,9 +396,13 @@ def bulk_upload_products():
                 skipped_rows.append(f"Row {row_num} ({name or 'unnamed'}): invalid price/stock")
                 continue
 
-            if not name or not cat_name or not weight or not image_primary or not description or price_rupees <= 0 or stock < 0:
+            if not name or not cat_name or not weight or not description or price_rupees <= 0 or stock < 0:
                 skipped_rows.append(f"Row {row_num} ({name or 'unnamed'}): incomplete or invalid fields")
                 continue
+
+            image_primary = _resolve_local_product_image(name, item_index, explicit_img)
+            raw_secondary = (row.get("image_secondary") or "").strip()
+            image_secondary = _resolve_local_product_image(name, item_index, raw_secondary) if raw_secondary else image_primary
 
             slug = "".join(ch if ch.isalnum() else "-" for ch in cat_name.lower()).strip("-")
             category = Category.query.filter(
@@ -403,7 +446,7 @@ def bulk_upload_products():
                 added_count += 1
 
         db.session.commit()
-        summary = f"Bulk import complete: {added_count} added, {updated_count} updated."
+        summary = f"Bulk import complete: {added_count} added, {updated_count} updated (auto-matched photos from static/images/products/)."
         if skipped_rows:
             summary += f" Skipped {len(skipped_rows)} row(s): " + "; ".join(skipped_rows[:3])
         flash(summary, "ok" if (added_count or updated_count) else "error")
