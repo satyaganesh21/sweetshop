@@ -3,251 +3,484 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Admin Dashboard – SugarBliss</title>
+<title>Business Dashboard – SugarBliss</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("sb_theme")||"royal"}catch(e){document.documentElement.dataset.theme="royal"}</script>
 <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 <style>
-  .adm-wrap{max-width:1240px;margin:0 auto;padding:24px 20px 60px}
-  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px;margin:20px 0 32px}
-  .kpi{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:18px 20px}
-  .kpi small{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
-  .kpi strong{display:block;font:700 28px 'Playfair Display',serif;color:var(--wine);margin-top:4px}
-  .sec{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:20px;margin-bottom:28px;overflow-x:auto}
-  .sec h2{font:700 22px 'Playfair Display',serif;color:var(--wine);margin-bottom:14px}
-  table{width:100%;border-collapse:collapse;font-size:14px;min-width:740px}
-  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
-  th{background:var(--biscuit);font-weight:600;color:var(--ink)}
+  .adm-wrap{max-width:1240px;margin:0 auto;padding:24px 20px 64px}
+  .top-bar{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+  .top-bar h1{font:700 28px 'Playfair Display',serif;color:var(--wine);margin:0}
+  .top-bar p{color:var(--muted);font-size:14px;margin:4px 0 0}
+
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:24px}
+  .kpi{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:16px 18px}
+  .kpi small{color:var(--muted);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+  .kpi strong{display:block;font:700 26px 'Playfair Display',serif;color:var(--wine);margin-top:4px}
+
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;border-bottom:2px solid var(--line);padding-bottom:12px;margin-bottom:22px}
+  .tab-btn{background:#fff;border:1px solid var(--line);color:var(--ink);padding:10px 18px;border-radius:8px;font:600 14px 'Poppins',sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:8px;transition:.15s}
+  .tab-btn:hover{border-color:var(--wine);color:var(--wine)}
+  .tab-btn.active{background:var(--wine);border-color:var(--wine);color:#fff}
+  .tab-btn .badge{background:rgba(0,0,0,.12);padding:2px 8px;border-radius:99px;font-size:12px}
+  .tab-btn.active .badge{background:rgba(255,255,255,.22);color:#fff}
+
+  .sec{display:none;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:22px}
+  .sec.active{display:block}
+  .sec-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+  .sec-head h2{font:700 22px 'Playfair Display',serif;color:var(--wine);margin:0}
+  .sec-sub{color:var(--muted);font-size:13px;margin:2px 0 0}
+
+  .form-box{background:var(--biscuit);border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:22px}
+  .form-box h3{font:600 16px 'Poppins',sans-serif;color:var(--wine);margin:0 0 14px}
+  .form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+  .field label{display:block;font-size:12px;font-weight:600;color:var(--ink);margin-bottom:5px}
+  .field input,.field select,.field textarea{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:6px;font:400 14px 'Poppins',sans-serif;background:#fff;box-sizing:border-box}
+  .field.wide{grid-column:1 / -1}
+
+  .tbl-wrap{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:14px;min-width:760px}
+  th,td{text-align:left;padding:12px;border-bottom:1px solid var(--line);vertical-align:middle}
+  th{background:var(--biscuit);font-weight:600;color:var(--ink);font-size:13px}
+
+  .prod-cell{display:flex;align-items:center;gap:12px}
+  .prod-thumb{width:52px;height:52px;border-radius:8px;object-fit:cover;border:1px solid var(--line);background:var(--biscuit);flex-shrink:0}
+  .status-pill{display:inline-block;padding:3px 9px;border-radius:99px;font-size:11px;font-weight:600}
+  .status-live{background:#e7f6ef;color:#1B8A5A}
+  .status-hidden{background:#f3f4f6;color:#6b7280}
+
   .inline-form{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-  .num-in{width:84px;padding:6px 8px;border:1px solid var(--line);border-radius:4px;font:inherit}
-  .add-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;background:var(--biscuit);padding:16px;border-radius:6px;border:1px solid var(--line);margin-bottom:18px}
-  .flash{padding:12px 16px;border-radius:6px;margin-bottom:16px;font-size:14px;font-weight:500}
+  .num-in{width:82px;padding:7px 9px;border:1px solid var(--line);border-radius:6px;font:500 13px 'Poppins',sans-serif}
+  .btn-sm{padding:7px 12px;border-radius:6px;font:600 12px 'Poppins',sans-serif;cursor:pointer;border:1px solid transparent;display:inline-flex;align-items:center;gap:5px;text-decoration:none}
+  .btn-save{background:var(--wine);color:#fff}
+  .btn-edit{background:#fff;border-color:var(--line);color:var(--ink)}
+  .btn-edit:hover{border-color:var(--wine);color:var(--wine)}
+  .btn-del{background:#fdecea;border-color:#f5c6cb;color:#b71c1c}
+  .btn-del:hover{background:#f9d6d3}
+  .wa-btn{background:#1B8A5A;color:#fff}
+
+  .edit-row{display:none;background:#fdfaf5}
+  .edit-row.open{display:table-row}
+  .edit-panel{padding:16px;border:1px solid var(--line);border-radius:8px;background:#fff}
+
+  .flash{padding:12px 16px;border-radius:8px;margin-bottom:18px;font-size:14px;font-weight:500}
   .flash.ok{background:#e7f6ef;color:var(--green);border:1px solid #b6e2cc}
   .flash.error{background:#fdecea;color:#b71c1c;border:1px solid #f5c6cb}
-  .nav-links{display:flex;gap:14px;align-items:center;font-size:14px;flex-wrap:wrap}
-  .nav-links a{color:var(--ink);text-decoration:none;font-weight:500}
-  .nav-links a:hover{color:var(--wine)}
-  .wa-btn{display:inline-flex;align-items:center;gap:5px;background:#1B8A5A;color:#fff;padding:7px 11px;border-radius:4px;text-decoration:none;font-size:12px;font-weight:600}
-  .wa-btn:hover{filter:brightness(.92)}
 </style>
 </head>
 <body>
 <header>
   <nav class="nav" aria-label="Admin Navigation">
-    <a href="{{ url_for('admin.dashboard') }}" class="logo">Sugar<span>Bliss</span> <small style="font:600 13px 'Poppins',sans-serif;color:var(--saffron)">Admin</small></a>
-    <div class="nav-links">
-      <a href="#orders-sec">Orders</a>
-      <a href="#products-sec">Products</a>
-      <a href="#categories-sec">Categories</a>
-      <a href="#settings-sec">Settings</a>
-      <a href="#customers-sec">Customers</a>
-      <a href="{{ url_for('main.index') }}" class="btn ghost" style="padding:7px 14px;font-size:13px">View Store</a>
+    <a href="{{ url_for('admin.dashboard') }}" class="logo">Sugar<span>Bliss</span> <small style="font:600 13px 'Poppins',sans-serif;color:var(--saffron)">Manager</small></a>
+    <div style="display:flex;gap:10px;align-items:center">
+      <a href="{{ url_for('main.index') }}" class="btn ghost" style="padding:8px 16px;font-size:13px"><i class="fas fa-store"></i> Open Live Store</a>
     </div>
   </nav>
 </header>
 
 <main class="adm-wrap">
+  <div class="top-bar">
+    <div>
+      <h1>SugarBliss Store Manager</h1>
+      <p>Manage your Bhimavaram menu, customer orders, and delivery rules in one place.</p>
+    </div>
+  </div>
+
   {% with messages = get_flashed_messages(with_categories=true) %}
     {% for category, message in messages %}
       <div class="flash {{ category }}">{{ message }}</div>
     {% endfor %}
   {% endwith %}
 
+  <!-- Overview Cards -->
   <div class="kpis">
-    <div class="kpi"><small>Total Sales (Excl. Cancelled)</small><strong>₹{{ "{:,}".format(total_revenue) }}</strong></div>
-    <div class="kpi"><small>Total Orders</small><strong>{{ orders|length }}</strong></div>
+    <div class="kpi"><small>Total Sales</small><strong>₹{{ "{:,}".format(total_revenue) }}</strong></div>
     <div class="kpi"><small>Active Orders</small><strong>{{ active_orders_count }}</strong></div>
-    <div class="kpi"><small>Low Stock Items (&le;5)</small><strong>{{ low_stock_count }}</strong></div>
+    <div class="kpi"><small>Menu Items</small><strong>{{ products|length }}</strong></div>
+    <div class="kpi"><small>Low Stock (&le;5)</small><strong>{{ low_stock_count }}</strong></div>
     <div class="kpi"><small>Customers</small><strong>{{ customers|length }}</strong></div>
   </div>
 
-  <!-- Orders & Notifications -->
-  <section class="sec" id="orders-sec">
-    <h2>Orders &amp; Fulfilment ({{ orders|length }})</h2>
-    {% if orders %}
-    <table>
-      <thead>
-        <tr>
-          <th>Order ID</th>
-          <th>Customer</th>
-          <th>Items</th>
-          <th>Total &amp; Payment</th>
-          <th>Fulfilment &amp; Notify</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for o in orders %}
-        {% set pay = o.payments[-1] if o.payments else None %}
-        <tr>
-          <td><strong>{{ o.order_code }}</strong><br><small style="color:var(--muted)">{{ o.created_at.strftime('%d %b %Y, %I:%M %p') }}</small></td>
-          <td><strong>{{ o.customer_name }}</strong><br><small>{{ o.customer_phone }}</small><br><small style="color:var(--muted)">{{ o.delivery_address }}</small></td>
-          <td>
-            {% for it in o.items %}
-              <div>{{ it.product_name }} &times; {{ it.quantity }}</div>
-            {% endfor %}
-          </td>
-          <td>
-            <strong>₹{{ "{:,}".format(o.total_paise // 100) }}</strong><br>
-            <small style="color:var(--muted)">{{ pay.method if pay else 'COD' }} · {{ pay.status if pay else 'Pending' }}</small>
-          </td>
-          <td>
-            <form class="inline-form" method="POST" action="{{ url_for('admin.update_order_status', order_id=o.id) }}">
-              <select name="status" aria-label="Order status for {{ o.order_code }}">
-                {% for st in statuses %}
-                  <option value="{{ st }}" {% if o.status == st %}selected{% endif %}>{{ st }}</option>
-                {% endfor %}
-              </select>
-              <select name="payment_status" aria-label="Payment status for {{ o.order_code }}">
-                {% for ps in payment_statuses %}
-                  <option value="{{ ps }}" {% if (pay and pay.status == ps) or (not pay and ps == 'Pending') %}selected{% endif %}>Pay: {{ ps }}</option>
-                {% endfor %}
-              </select>
-              <button class="add" type="submit">Save</button>
-              <a class="wa-btn" href="{{ wa_links[o.id] }}" target="_blank" rel="noopener" title="Send status update on WhatsApp"><i class="fab fa-whatsapp"></i> Notify</a>
-            </form>
-          </td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
+  <!-- Navigation Tabs -->
+  <div class="tabs" role="tablist">
+    <button type="button" class="tab-btn active" data-target="products-sec"><i class="fas fa-box-open"></i> Product Menu <span class="badge">{{ products|length }}</span></button>
+    <button type="button" class="tab-btn" data-target="orders-sec"><i class="fas fa-shopping-bag"></i> Customer Orders <span class="badge">{{ orders|length }}</span></button>
+    <button type="button" class="tab-btn" data-target="categories-sec"><i class="fas fa-tags"></i> Categories <span class="badge">{{ categories|length }}</span></button>
+    <button type="button" class="tab-btn" data-target="settings-sec"><i class="fas fa-sliders-h"></i> Delivery &amp; WhatsApp</button>
+    <button type="button" class="tab-btn" data-target="customers-sec"><i class="fas fa-users"></i> Customers <span class="badge">{{ customers|length }}</span></button>
+  </div>
+
+  <!-- 1. PRODUCT MENU -->
+  <section class="sec active" id="products-sec">
+    <div class="sec-head">
+      <div>
+        <h2>Product Menu &amp; Stock</h2>
+        <p class="sec-sub">Add real SugarBliss items, update daily prices/stock, or remove old demo products.</p>
+      </div>
+      <button type="button" class="btn wine" style="padding:10px 18px;font-size:14px" onclick="document.getElementById('new-product-box').toggleAttribute('hidden')">
+        <i class="fas fa-plus"></i> Add New Product
+      </button>
+    </div>
+
+    <!-- Add Product Form (collapsible) -->
+    <div class="form-box" id="new-product-box" {% if products|length > 0 %}hidden{% endif %}>
+      <h3>Add a New Item to Your Storefront</h3>
+      <form method="POST" action="{{ url_for('admin.create_product') }}">
+        <div class="form-grid">
+          <div class="field">
+            <label>Product Name *</label>
+            <input name="name" placeholder="e.g. Pure Ghee Kaju Katli" required>
+          </div>
+          <div class="field">
+            <label>Category *</label>
+            <select name="category_id" required>
+              {% for c in categories %}
+                <option value="{{ c.id }}">{{ c.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="field">
+            <label>Pack Size / Weight *</label>
+            <input name="weight" placeholder="e.g. 250g Box or Box of 6 pcs" required>
+          </div>
+          <div class="field">
+            <label>Selling Price (₹) *</label>
+            <input type="number" name="price" min="1" placeholder="e.g. 320" required>
+          </div>
+          <div class="field">
+            <label>Available Boxes in Stock *</label>
+            <input type="number" name="stock" min="0" value="10" required>
+          </div>
+          <div class="field">
+            <label>Product Photo URL or Unsplash ID *</label>
+            <input name="image_primary" placeholder="https://... or photo-..." required>
+          </div>
+          <div class="field">
+            <label>Second Photo URL (Optional)</label>
+            <input name="image_secondary" placeholder="Leave blank to use main photo">
+          </div>
+          <div class="field wide">
+            <label>Short Description &amp; Shelf Life *</label>
+            <input name="description" placeholder="e.g. Made with Grade-A whole cashews and pure cow ghee. Shelf life: 15 days." required>
+          </div>
+        </div>
+        <div style="margin-top:14px;display:flex;gap:10px">
+          <button class="btn wine" type="submit" style="padding:10px 20px">Save Product to Menu</button>
+          <button type="button" class="btn ghost" style="padding:10px 16px" onclick="document.getElementById('new-product-box').setAttribute('hidden','')">Cancel</button>
+        </div>
+      </form>
+    </div>
+
+    {% if products %}
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Item</th>
+            <th>Category</th>
+            <th>Status</th>
+            <th>Quick Price (₹) &amp; Stock</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in products %}
+          {% set img_src = p.image_primary if p.image_primary.startswith('http') or p.image_primary.startswith('/') else 'https://images.unsplash.com/' ~ p.image_primary ~ '?w=120&q=80' %}
+          <tr>
+            <td>
+              <div class="prod-cell">
+                <img class="prod-thumb" src="{{ img_src }}" alt="{{ p.name }}">
+                <div>
+                  <strong>{{ p.name }}</strong><br>
+                  <small style="color:var(--muted)">{{ p.weight }}</small>
+                </div>
+              </div>
+            </td>
+            <td>{{ p.category.name }}</td>
+            <td>
+              {% if p.is_active and p.stock > 0 %}
+                <span class="status-pill status-live">Live on Store</span>
+              {% elif p.is_active %}
+                <span class="status-pill status-hidden">Out of Stock</span>
+              {% else %}
+                <span class="status-pill status-hidden">Hidden</span>
+              {% endif %}
+            </td>
+            <td>
+              <form class="inline-form" method="POST" action="{{ url_for('admin.update_product', product_id=p.id) }}">
+                <input class="num-in" type="number" name="price" min="1" value="{{ p.price_rupees }}" title="Price in Rupees">
+                <input class="num-in" type="number" name="stock" min="0" value="{{ p.stock }}" title="Available Stock">
+                <label style="display:inline-flex;align-items:center;gap:5px;font-size:13px;cursor:pointer">
+                  <input type="checkbox" name="is_active" {% if p.is_active %}checked{% endif %}> Show
+                </label>
+                <button class="btn-sm btn-save" type="submit">Save</button>
+              </form>
+            </td>
+            <td>
+              <div class="inline-form">
+                <button type="button" class="btn-sm btn-edit" onclick="toggleEditRow({{ p.id }})"><i class="fas fa-pen"></i> Edit Details</button>
+                <form method="POST" action="{{ url_for('admin.delete_product', product_id=p.id) }}" onsubmit="return confirm('Remove {{ p.name }} from your menu?');">
+                  <button class="btn-sm btn-del" type="submit"><i class="fas fa-trash"></i> Remove</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+
+          <!-- Expandable Full Edit Row -->
+          <tr class="edit-row" id="edit-row-{{ p.id }}">
+            <td colspan="5">
+              <div class="edit-panel">
+                <form method="POST" action="{{ url_for('admin.update_product', product_id=p.id) }}">
+                  <div class="form-grid">
+                    <div class="field">
+                      <label>Product Name</label>
+                      <input name="name" value="{{ p.name }}" required>
+                    </div>
+                    <div class="field">
+                      <label>Category</label>
+                      <select name="category_id">
+                        {% for c in categories %}
+                          <option value="{{ c.id }}" {% if c.id == p.category_id %}selected{% endif %}>{{ c.name }}</option>
+                        {% endfor %}
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label>Pack Size / Weight</label>
+                      <input name="weight" value="{{ p.weight }}" required>
+                    </div>
+                    <div class="field">
+                      <label>Price (₹)</label>
+                      <input type="number" name="price" min="1" value="{{ p.price_rupees }}" required>
+                    </div>
+                    <div class="field">
+                      <label>Stock</label>
+                      <input type="number" name="stock" min="0" value="{{ p.stock }}" required>
+                    </div>
+                    <div class="field">
+                      <label>Main Photo URL or Unsplash ID</label>
+                      <input name="image_primary" value="{{ p.image_primary }}" required>
+                    </div>
+                    <div class="field wide">
+                      <label>Description</label>
+                      <input name="description" value="{{ p.description }}" required>
+                    </div>
+                  </div>
+                  <div style="margin-top:12px;display:flex;gap:10px;align-items:center">
+                    <label style="display:inline-flex;align-items:center;gap:6px;font-size:13px">
+                      <input type="checkbox" name="is_active" {% if p.is_active %}checked{% endif %}> Visible on Storefront
+                    </label>
+                    <button class="btn-sm btn-save" type="submit" style="padding:9px 16px">Save All Changes</button>
+                    <button type="button" class="btn-sm btn-edit" style="padding:9px 14px" onclick="toggleEditRow({{ p.id }})">Close</button>
+                  </div>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
     {% else %}
-      <p style="color:var(--muted)">No orders placed yet.</p>
+      <p style="color:var(--muted)">No products on your menu yet. Click <strong>Add New Product</strong> above to add your first item.</p>
     {% endif %}
   </section>
 
-  <!-- Store & Delivery Settings -->
-  <section class="sec" id="settings-sec">
-    <h2>Store, Delivery &amp; WhatsApp Settings</h2>
-    <form class="add-grid" method="POST" action="{{ url_for('admin.update_settings') }}">
+  <!-- 2. CUSTOMER ORDERS -->
+  <section class="sec" id="orders-sec">
+    <div class="sec-head">
       <div>
-        <label style="margin-top:0">WhatsApp Number (with 91)</label>
-        <input class="f" name="whatsapp_number" value="{{ settings.whatsapp_number }}" required>
+        <h2>Customer Orders ({{ orders|length }})</h2>
+        <p class="sec-sub">Update order status and send one-click WhatsApp updates to Bhimavaram customers.</p>
       </div>
-      <div>
-        <label style="margin-top:0">Delivery Fee (₹)</label>
-        <input class="f" type="number" min="0" name="delivery_fee" value="{{ settings.delivery_fee_paise // 100 }}" required>
-      </div>
-      <div>
-        <label style="margin-top:0">Free Delivery Above (₹)</label>
-        <input class="f" type="number" min="0" name="free_above" value="{{ settings.free_delivery_paise // 100 }}" required>
-      </div>
-      <div>
-        <label style="margin-top:0">Instagram URL</label>
-        <input class="f" name="instagram_url" value="{{ settings.instagram_url }}">
-      </div>
-      <div>
-        <label style="margin-top:0">Facebook URL</label>
-        <input class="f" name="facebook_url" value="{{ settings.facebook_url }}">
-      </div>
-      <div style="display:flex;flex-direction:column;justify-content:flex-end;gap:10px">
-        <label style="display:inline-flex;align-items:center;gap:8px;margin:0">
-          <input type="checkbox" name="upi_enabled" {% if settings.upi_enabled %}checked{% endif %}> Allow UPI on Delivery
-        </label>
-        <button class="btn wine" type="submit" style="padding:10px 18px">Save Settings</button>
-      </div>
-    </form>
+    </div>
+    {% if orders %}
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Order</th>
+            <th>Customer &amp; Address</th>
+            <th>Items Ordered</th>
+            <th>Amount &amp; Payment</th>
+            <th>Order Status &amp; WhatsApp</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for o in orders %}
+          {% set pay = o.payments[-1] if o.payments else None %}
+          <tr>
+            <td><strong>{{ o.order_code }}</strong><br><small style="color:var(--muted)">{{ o.created_at.strftime('%d %b %Y, %I:%M %p') }}</small></td>
+            <td><strong>{{ o.customer_name }}</strong><br><small>{{ o.customer_phone }}</small><br><small style="color:var(--muted)">{{ o.delivery_address }}</small></td>
+            <td>
+              {% for it in o.items %}
+                <div>{{ it.product_name }} &times; {{ it.quantity }}</div>
+              {% endfor %}
+            </td>
+            <td>
+              <strong>₹{{ "{:,}".format(o.total_paise // 100) }}</strong><br>
+              <small style="color:var(--muted)">{{ pay.method if pay else 'COD' }} · {{ pay.status if pay else 'Pending' }}</small>
+            </td>
+            <td>
+              <form class="inline-form" method="POST" action="{{ url_for('admin.update_order_status', order_id=o.id) }}">
+                <select name="status">
+                  {% for st in statuses %}
+                    <option value="{{ st }}" {% if o.status == st %}selected{% endif %}>{{ st }}</option>
+                  {% endfor %}
+                </select>
+                <select name="payment_status">
+                  {% for ps in payment_statuses %}
+                    <option value="{{ ps }}" {% if (pay and pay.status == ps) or (not pay and ps == 'Pending') %}selected{% endif %}>Pay: {{ ps }}</option>
+                  {% endfor %}
+                </select>
+                <button class="btn-sm btn-save" type="submit">Update</button>
+                <a class="btn-sm wa-btn" href="{{ wa_links[o.id] }}" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> Notify</a>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      <p style="color:var(--muted)">No customer orders yet.</p>
+    {% endif %}
   </section>
 
-  <!-- Products & Inventory -->
-  <section class="sec" id="products-sec">
-    <h2>Products &amp; Inventory ({{ products|length }})</h2>
-    <form class="add-grid" method="POST" action="{{ url_for('admin.create_product') }}">
-      <input class="f" name="name" placeholder="Sweet name" required>
-      <select name="category_id" required>
-        {% for c in categories %}
-          <option value="{{ c.id }}">{{ c.name }}</option>
-        {% endfor %}
-      </select>
-      <input class="f" name="weight" placeholder="Weight (e.g. 500g box)" required>
-      <input class="f" name="price" type="number" min="1" placeholder="Price (₹)" required>
-      <input class="f" name="stock" type="number" min="0" placeholder="Initial stock" required>
-      <input class="f" name="image_primary" placeholder="Unsplash photo ID" required>
-      <input class="f" name="image_secondary" placeholder="Hover photo ID (optional)">
-      <input class="f" name="description" placeholder="Short description" required>
-      <button class="btn wine" type="submit" style="padding:10px 18px">Add Product</button>
-    </form>
-
-    <table>
-      <thead>
-        <tr>
-          <th>ID</th>
-          <th>Product</th>
-          <th>Category</th>
-          <th>Price (₹)</th>
-          <th>Stock</th>
-          <th>Active</th>
-          <th>Update</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for p in products %}
-        <tr>
-          <td>#{{ p.id }}</td>
-          <td><strong>{{ p.name }}</strong><br><small style="color:var(--muted)">{{ p.weight }}</small></td>
-          <td>{{ p.category.name }}</td>
-          <td colspan="4">
-            <form class="inline-form" method="POST" action="{{ url_for('admin.update_product', product_id=p.id) }}">
-              <input class="num-in" type="number" name="price" min="1" value="{{ p.price_rupees }}" aria-label="Price for {{ p.name }}">
-              <input class="num-in" type="number" name="stock" min="0" value="{{ p.stock }}" aria-label="Stock for {{ p.name }}">
-              <label style="display:inline-flex;align-items:center;gap:6px;margin:0;font-weight:500">
-                <input type="checkbox" name="is_active" {% if p.is_active %}checked{% endif %}> Visible
-              </label>
-              <button class="add" type="submit">Update</button>
-            </form>
-          </td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </section>
-
-  <!-- Categories -->
+  <!-- 3. CATEGORIES -->
   <section class="sec" id="categories-sec">
-    <h2>Categories ({{ categories|length }})</h2>
-    <form class="inline-form" method="POST" action="{{ url_for('admin.create_category') }}" style="margin-bottom:16px">
-      <input class="f" name="name" placeholder="Category name (e.g. Hampers)" style="max-width:240px" required>
-      <input class="f" name="slug" placeholder="Slug (e.g. hampers)" style="max-width:200px" required>
+    <div class="sec-head">
+      <div>
+        <h2>Menu Categories ({{ categories|length }})</h2>
+        <p class="sec-sub">Organize your sweets, chocolates, bakes, and festive hampers.</p>
+      </div>
+    </div>
+    <form class="inline-form" method="POST" action="{{ url_for('admin.create_category') }}" style="margin-bottom:18px">
+      <input class="f" name="name" placeholder="Category name (e.g. Gift Hampers)" style="max-width:260px" required>
+      <input class="f" name="slug" placeholder="URL slug (optional)" style="max-width:200px">
       <button class="btn wine" type="submit" style="padding:10px 18px">Add Category</button>
     </form>
-    <table>
-      <thead><tr><th>ID</th><th>Name</th><th>Slug</th><th>Products</th></tr></thead>
-      <tbody>
-        {% for c in categories %}
-        <tr>
-          <td>{{ c.id }}</td>
-          <td><strong>{{ c.name }}</strong></td>
-          <td><code>{{ c.slug }}</code></td>
-          <td>{{ c.products|length }}</td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Category Name</th><th>URL Slug</th><th>Items Count</th><th>Action</th></tr></thead>
+        <tbody>
+          {% for c in categories %}
+          <tr>
+            <td><strong>{{ c.name }}</strong></td>
+            <td><code>{{ c.slug }}</code></td>
+            <td>{{ c.products|length }}</td>
+            <td>
+              <form method="POST" action="{{ url_for('admin.delete_category', category_id=c.id) }}" onsubmit="return confirm('Delete category {{ c.name }}?');">
+                <button class="btn-sm btn-del" type="submit"><i class="fas fa-trash"></i> Delete</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
   </section>
 
-  <!-- Customers -->
+  <!-- 4. STORE & DELIVERY SETTINGS -->
+  <section class="sec" id="settings-sec">
+    <div class="sec-head">
+      <div>
+        <h2>Delivery &amp; WhatsApp Settings</h2>
+        <p class="sec-sub">Control your Bhimavaram delivery charges, free-delivery minimum, and customer WhatsApp contact.</p>
+      </div>
+    </div>
+    <form class="form-box" method="POST" action="{{ url_for('admin.update_settings') }}">
+      <div class="form-grid">
+        <div class="field">
+          <label>Business WhatsApp Number (with 91)</label>
+          <input name="whatsapp_number" value="{{ settings.whatsapp_number }}" required>
+        </div>
+        <div class="field">
+          <label>Standard Delivery Fee (₹)</label>
+          <input type="number" min="0" name="delivery_fee" value="{{ settings.delivery_fee_paise // 100 }}" required>
+        </div>
+        <div class="field">
+          <label>Free Delivery Above Order Amount (₹)</label>
+          <input type="number" min="0" name="free_above" value="{{ settings.free_delivery_paise // 100 }}" required>
+        </div>
+        <div class="field">
+          <label>Instagram Page URL</label>
+          <input name="instagram_url" value="{{ settings.instagram_url }}">
+        </div>
+        <div class="field">
+          <label>Facebook Page URL</label>
+          <input name="facebook_url" value="{{ settings.facebook_url }}">
+        </div>
+        <div class="field" style="display:flex;align-items:flex-end">
+          <label style="display:inline-flex;align-items:center;gap:8px;margin:0;cursor:pointer">
+            <input type="checkbox" name="upi_enabled" style="width:auto" {% if settings.upi_enabled %}checked{% endif %}> Accept UPI on Delivery
+          </label>
+        </div>
+      </div>
+      <div style="margin-top:16px">
+        <button class="btn wine" type="submit" style="padding:10px 22px">Save Store Settings</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- 5. CUSTOMERS -->
   <section class="sec" id="customers-sec">
-    <h2>Customers ({{ customers|length }})</h2>
+    <div class="sec-head">
+      <div>
+        <h2>Registered Customers ({{ customers|length }})</h2>
+        <p class="sec-sub">Customers who have signed up on SugarBliss.</p>
+      </div>
+    </div>
     {% if customers %}
-    <table>
-      <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Joined</th><th>Orders</th></tr></thead>
-      <tbody>
-        {% for u in customers %}
-        <tr>
-          <td><strong>{{ u.name }}</strong></td>
-          <td>{{ u.email }}</td>
-          <td>{{ u.phone or "—" }}</td>
-          <td>{{ u.created_at.strftime('%d %b %Y') }}</td>
-          <td>{{ u.orders|length }}</td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Joined</th><th>Total Orders</th></tr></thead>
+        <tbody>
+          {% for u in customers %}
+          <tr>
+            <td><strong>{{ u.name }}</strong></td>
+            <td>{{ u.email }}</td>
+            <td>{{ u.phone or "—" }}</td>
+            <td>{{ u.created_at.strftime('%d %b %Y') }}</td>
+            <td>{{ u.orders|length }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
     {% else %}
       <p style="color:var(--muted)">No registered customers yet.</p>
     {% endif %}
   </section>
 </main>
+
+<script>
+  const tabs = document.querySelectorAll(".tab-btn");
+  const secs = document.querySelectorAll(".sec");
+
+  function showTab(id) {
+    const targetId = document.getElementById(id) ? id : "products-sec";
+    tabs.forEach(t => t.classList.toggle("active", t.dataset.target === targetId));
+    secs.forEach(s => s.classList.toggle("active", s.id === targetId));
+  }
+
+  tabs.forEach(btn => {
+    btn.addEventListener("click", () => {
+      const id = btn.dataset.target;
+      history.replaceState(null, "", "#" + id);
+      showTab(id);
+    });
+  });
+
+  if (window.location.hash) {
+    showTab(window.location.hash.substring(1));
+  }
+
+  function toggleEditRow(id) {
+    const row = document.getElementById("edit-row-" + id);
+    if (row) row.classList.toggle("open");
+  }
+</script>
 </body>
 </html>
