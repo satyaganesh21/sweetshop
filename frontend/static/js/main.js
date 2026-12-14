@@ -32,6 +32,30 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
 };
 const FB = "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300'><rect width='400' height='300' fill='#F3EAD3'/><circle cx='200' cy='150' r='92' fill='#fff' stroke='#C9A227' stroke-width='4'/><circle cx='200' cy='150' r='70' fill='none' stroke='#C9A227' stroke-dasharray='3 7'/><circle cx='200' cy='150' r='34' fill='#6B0F2A'/><circle cx='188' cy='138' r='8' fill='#C9A227'/></svg>`);
+
+function resolveSrc(raw, width = 500) {
+  if (!raw) return FB;
+  const val = String(raw).trim();
+  if (/^https?:\/\//i.test(val) || val.startsWith("/") || val.startsWith("data:")) {
+    return val;
+  }
+  return `https://images.unsplash.com/photo-${val}?auto=format&fit=crop&w=${width}&q=70`;
+}
+
+function getProductImages(p, width = 500) {
+  const list = [];
+  if (p.image_primary) list.push(resolveSrc(p.image_primary, width));
+  if (p.image_secondary) list.push(resolveSrc(p.image_secondary, width));
+  if (!list.length && Array.isArray(p.imgs) && p.imgs.length) {
+    p.imgs.forEach(m => {
+      if (m) list.push(resolveSrc(m, width));
+    });
+  }
+  if (!list.length) list.push(FB);
+  if (list.length === 1) list.push(list[0]);
+  return list;
+}
+
 document.addEventListener("error", e => { const i = e.target; if (i.tagName === "IMG" && !i.dataset.fb) { i.dataset.fb = 1; i.src = FB; } }, true);
 const byId = id => PRODUCTS.find(p => p.id === id);
 const stars = r => [1,2,3,4,5].map(i => `<i class="${i <= r ? "fas" : "far"} fa-star"></i>`).join("");
@@ -143,10 +167,11 @@ function renderGrid() {
   }
   $("#grid").innerHTML = list.map((p, i) => {
     const left = p.stock - (cart[p.id] || 0), out = left <= 0;
+    const imgs = getProductImages(p, 500);
     return `<article class="card rv" style="--d:${Math.min(i, 8) * .06}s">
       <button class="pic" data-view="${p.id}" aria-label="View ${esc(p.name)}">
         ${left <= 0 ? '<span class="tag out">Sold out</span>' : left <= 5 ? `<span class="tag">Only ${left} left</span>` : ""}
-        <img src="${U(p.imgs[0])}" alt="${esc(p.name)}" loading="lazy"><img src="${U(p.imgs[1])}" alt="" loading="lazy">
+        <img src="${esc(imgs[0])}" alt="${esc(p.name)}" loading="lazy"><img src="${esc(imgs[1])}" alt="" loading="lazy">
       </button>
       <div class="info">
         <h3>${esc(p.name)}</h3>
@@ -172,7 +197,8 @@ function renderCart() {
   $("#sub").textContent = inr(totals().sub);
   $("#items").innerHTML = ids.length ? ids.map(id => {
     const p = byId(+id), q = cart[id];
-    return `<div class="line${+id === lastAdded ? " new" : ""}"><img src="${U(p.imgs[0])}" alt=""><div><h4>${esc(p.name)}</h4><strong style="color:var(--wine)">${inr(p.price * q)}</strong>
+    const imgs = getProductImages(p, 500);
+    return `<div class="line${+id === lastAdded ? " new" : ""}"><img src="${esc(imgs[0])}" alt=""><div><h4>${esc(p.name)}</h4><strong style="color:var(--wine)">${inr(p.price * q)}</strong>
       <div class="qty"><button data-dec="${id}" aria-label="Decrease">−</button><span>${q}</span><button data-inc="${id}" aria-label="Increase" ${q >= p.stock ? "disabled" : ""}>+</button><button class="rm" data-rm="${id}" aria-label="Remove ${esc(p.name)}"><i class="fas fa-trash"></i></button></div></div></div>`;
   }).join("") : `<p style="text-align:center;color:var(--muted);margin-top:40px">Your box is empty.<br>Add a few sweets to get started.</p>`;
   $("#checkout").disabled = !ids.length;
@@ -213,9 +239,11 @@ function drawer(open) {
 /* ---- Product dialog ---- */
 function showProduct(id) {
   const p = byId(id), left = p.stock - (cart[id] || 0);
+  const imgs = getProductImages(p, 800);
+  const thumbs = getProductImages(p, 500);
   $("#product-body").innerHTML = `<button class="x" data-close aria-label="Close"><i class="fas fa-times"></i></button>
-    <img class="big" src="${U(p.imgs[0]).replace("w=500", "w=800")}" alt="${esc(p.name)}">
-    <div class="thumbs">${p.imgs.map((m, i) => `<button class="th" data-thumb="${U(m).replace("w=500", "w=800")}" aria-label="Photo ${i + 1}"><img src="${U(m)}" alt=""></button>`).join("")}</div>
+    <img class="big" src="${esc(imgs[0])}" alt="${esc(p.name)}">
+    <div class="thumbs">${imgs.map((src, i) => `<button class="th" data-thumb="${esc(src)}" aria-label="Photo ${i + 1}"><img src="${esc(thumbs[i] || src)}" alt=""></button>`).join("")}</div>
     <h3>${esc(p.name)}</h3><div class="stars">${stars(p.rating)}<small>(${p.reviews} reviews)</small></div>
     <div class="box"><p>${esc(p.desc)}</p><p class="meta" style="margin-top:6px">${esc(p.weight)} · ${left > 0 ? left + " in stock" : "Out of stock"}</p></div>
     <div style="display:flex;justify-content:space-between;align-items:center"><span class="price" style="font-size:26px">${inr(p.price)}</span>
